@@ -1,5 +1,3 @@
-<img src="dashboard/assets/logo.svg" alt="MuzOps Systems logo" width="64" height="64">
-
 # MuzOps Systems Lab (labctl)
 
 **A [MuzOps Systems](https://muzops-systems.vercel.app/) product** — Software That Solves Real Problems.
@@ -14,10 +12,14 @@ more — all from one command.
 
 - Linux (bare metal, VM, or WSL2) with `bash`
 - `sudo` access (needed once, to install LXD via snap)
+- `snapd` — most major distros (Ubuntu, Debian, Fedora, etc.) already have
+  this; if `snap` isn't a recognized command, install `snapd` first, then
+  run `bin/labstart` again
 - `python3` — only required if you want the web dashboard (stdlib only, no
-  pip packages needed)
+  pip packages needed). Everything else needs nothing beyond `bash` and
+  the `lxc` CLI (installed automatically)
 - Nothing else. LXD itself is installed by the script on first run if it's
-  missing.
+  missing — you'll be asked to confirm before anything is installed.
 
 ## Download and install
 
@@ -191,16 +193,77 @@ dashboard/
 custom_images.txt (generated) Images added at runtime, one per line
 ```
 
-## Building a release archive yourself
+## Creating a GitHub Release
+
+This is how the archives on the **Releases** page get published — do this
+whenever you're ready to ship a new version.
+
+### 1. Build the archives
 
 ```bash
 ./package.sh v1.0.0
 ```
 
-Produces `dist/labctl-v1.0.0.tar.gz` and `dist/labctl-v1.0.0.zip`, each
-containing a clean copy of the app (`bin/`, `lib/`, `dashboard/`,
-`README.md` — no runtime state, no dev files) ready to upload as GitHub
-Release assets.
+This produces **two file types** in `dist/`, so users can grab whichever
+their system handles more naturally:
+
+- `dist/labctl-v1.0.0.tar.gz` — the standard on Linux/macOS
+- `dist/labctl-v1.0.0.zip` — for anyone more comfortable with `unzip`, or
+  on a system without `tar`
+
+Both contain the exact same clean copy of the app (`bin/`, `lib/`,
+`dashboard/`, `README.md` — no runtime state, no dev files, nothing that
+shouldn't ship).
+
+### 2. Get the code onto GitHub (first time only)
+
+Skip this if the repo already exists and is pushed.
+
+```bash
+git init
+git add bin/ lib/ dashboard/ README.md package.sh .gitignore
+git commit -m "Initial commit"
+git branch -M main
+git remote add origin <your-repo-url>
+git push -u origin main
+```
+
+### 3. Tag the version
+
+Releases are built on top of a git tag:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+### 4. Publish the release
+
+**Via the GitHub web UI:** your repo → **Releases** (right sidebar) →
+**"Create a new release"** → pick the `v1.0.0` tag → add a title/notes →
+drag both `dist/labctl-v1.0.0.tar.gz` and `dist/labctl-v1.0.0.zip` into
+the assets box → **Publish release**.
+
+**Via the `gh` CLI**, same result in one command:
+
+```bash
+gh release create v1.0.0 dist/labctl-v1.0.0.tar.gz dist/labctl-v1.0.0.zip \
+  --title "v1.0.0" \
+  --notes "Full menu, launch profiles, snapshots, web dashboard."
+```
+
+Once published, the repo's **Releases** page lists both files for anyone
+to download directly — no need to clone the repo.
+
+### For the next release
+
+Just bump the version number through the same four steps:
+
+```bash
+./package.sh v1.1.0
+git tag v1.1.0 && git push origin v1.1.0
+gh release create v1.1.0 dist/labctl-v1.1.0.tar.gz dist/labctl-v1.1.0.zip --title "v1.1.0" --notes "..."
+```
 
 ---
 
