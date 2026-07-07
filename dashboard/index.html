@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>labctl dashboard</title>
+<link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+<style>
+  :root {
+    --bg: #0b0d10;
+    --panel: #14171c;
+    --border: #262b33;
+    --text: #e6e9ee;
+    --muted: #8a93a1;
+    --accent: #4f8cff;
+    --green: #35c26a;
+    --yellow: #e0a72e;
+    --red: #e5484d;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f5f6f8;
+      --panel: #ffffff;
+      --border: #dde1e6;
+      --text: #14171c;
+      --muted: #5a6472;
+      --accent: #2f6fed;
+      --green: #1f9d55;
+      --yellow: #b8790c;
+      --red: #c8302f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px;
+  }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; font-size: 0.9rem; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .panel h2 { font-size: 1rem; margin: 0 0 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  tr:last-child td { border-bottom: none; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .badge.running { background: color-mix(in srgb, var(--green) 20%, transparent); color: var(--green); }
+  .badge.stopped { background: color-mix(in srgb, var(--muted) 20%, transparent); color: var(--muted); }
+  button {
+    font: inherit;
+    font-size: 0.8rem;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    margin-right: 6px;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.danger:hover { border-color: var(--red); color: var(--red); }
+  button:disabled { opacity: 0.4; cursor: default; }
+  .empty { color: var(--muted); font-size: 0.9rem; padding: 8px 0; }
+  .add-image-row { display: flex; gap: 8px; margin-top: 14px; }
+  .add-image-row input {
+    flex: 1;
+    font: inherit;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+  }
+  .add-image-row button { margin: 0; padding: 7px 14px; background: var(--accent); border-color: var(--accent); color: #fff; }
+  .image-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .image-chip {
+    font-size: 0.8rem;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    display: none;
+  }
+  .toast.error { border-color: var(--red); color: var(--red); }
+  .toast.show { display: block; }
+  tr.exec-row td {
+    background: var(--bg);
+    padding: 12px 10px;
+  }
+  .exec-panel { display: flex; flex-direction: column; gap: 8px; }
+  .exec-input-row { display: flex; gap: 8px; }
+  .exec-input-row input {
+    flex: 1;
+    font: inherit;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.85rem;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+  }
+  .exec-input-row button { margin: 0; padding: 7px 14px; background: var(--accent); border-color: var(--accent); color: #fff; }
+  .exec-output {
+    margin: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8rem;
+    white-space: pre-wrap;
+    word-break: break-all;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  .exec-meta { color: var(--muted); font-size: 0.75rem; }
+  .exec-meta.exit-nonzero { color: var(--red); }
+  .brand-header { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
+  .brand-header img { width: 48px; height: 48px; display: block; }
+  .brand-eyebrow {
+    margin: 0 0 2px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .brand-header h1 { margin: 0; }
+  footer {
+    margin-top: 8px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+  <div class="brand-header">
+    <img src="/assets/logo.svg" alt="MuzOps Systems logo">
+    <div>
+      <p class="brand-eyebrow">MuzOps Systems</p>
+      <h1>labctl dashboard</h1>
+    </div>
+  </div>
+  <p class="sub">Local view of your LXD containers — refreshes every 5s.</p>
+
+  <div class="panel">
+    <h2>Containers</h2>
+    <table id="container-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Status</th>
+          <th>IP</th>
+          <th>Image</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="container-body"></tbody>
+    </table>
+    <div id="container-empty" class="empty" style="display:none;">No containers found.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Approved Images</h2>
+    <div id="image-list" class="image-list"></div>
+    <div class="add-image-row">
+      <input id="new-image" type="text" placeholder="e.g. images:fedora/40 or ubuntu:20.04">
+      <button id="add-image-btn">Add</button>
+    </div>
+  </div>
+
+  <footer>labctl by <a href="https://muzops-systems.vercel.app/" target="_blank" rel="noopener">MuzOps Systems</a></footer>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+const containerBody = document.getElementById('container-body');
+const containerEmpty = document.getElementById('container-empty');
+const imageList = document.getElementById('image-list');
+const newImageInput = document.getElementById('new-image');
+const addImageBtn = document.getElementById('add-image-btn');
+const toast = document.getElementById('toast');
+
+function showToast(msg, isError) {
+  toast.textContent = msg;
+  toast.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(() => { toast.className = 'toast'; }, 3000);
+}
+
+async function api(path, options) {
+  const res = await fetch(path, options);
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) {
+    throw new Error((data && data.error) || res.statusText);
+  }
+  return data;
+}
+
+// Tracks open Run-Command panels across the 5s auto-refresh so an open
+// panel (and its output) doesn't get wiped out mid-use.
+const execState = {}; // { [name]: { open: bool } }
+
+function buildContainerRow(c) {
+  const tr = document.createElement('tr');
+  tr.dataset.name = c.name;
+  tr.innerHTML = `
+    <td class="cell-name">${c.name}</td>
+    <td class="cell-status"></td>
+    <td class="cell-ip"></td>
+    <td class="cell-image"></td>
+    <td class="actions"></td>
+  `;
+
+  const actions = tr.querySelector('.actions');
+
+  const startBtn = document.createElement('button');
+  startBtn.textContent = 'Start';
+  startBtn.onclick = () => containerAction(c.name, 'start');
+
+  const stopBtn = document.createElement('button');
+  stopBtn.textContent = 'Stop';
+  stopBtn.onclick = () => containerAction(c.name, 'stop');
+
+  const restartBtn = document.createElement('button');
+  restartBtn.textContent = 'Restart';
+  restartBtn.onclick = () => containerAction(c.name, 'restart');
+
+  const runBtn = document.createElement('button');
+  runBtn.textContent = 'Run Command';
+  runBtn.onclick = () => toggleExecPanel(c.name);
+
+  const deleteBtn = document.createElement('button');
+  deleteBtn.textContent = 'Delete';
+  deleteBtn.className = 'danger';
+  deleteBtn.onclick = () => deleteContainer(c.name);
+
+  actions.append(startBtn, stopBtn, restartBtn, runBtn, deleteBtn);
+  updateContainerRow(tr, c);
+  return tr;
+}
+
+function updateContainerRow(tr, c) {
+  const statusClass = c.status === 'Running' ? 'running' : 'stopped';
+  const image = [c.image_os, c.image_release].filter(Boolean).join(' ');
+
+  tr.querySelector('.cell-status').innerHTML = `<span class="badge ${statusClass}">${c.status}</span>`;
+  tr.querySelector('.cell-ip').textContent = c.ip || '—';
+  tr.querySelector('.cell-image').textContent = image || '—';
+
+  const [startBtn, stopBtn, restartBtn] = tr.querySelectorAll('.actions button');
+  startBtn.disabled = c.status === 'Running';
+  stopBtn.disabled = c.status !== 'Running';
+  restartBtn.disabled = c.status !== 'Running';
+}
+
+function buildExecRow(name) {
+  const tr = document.createElement('tr');
+  tr.className = 'exec-row';
+  tr.dataset.execFor = name;
+  tr.innerHTML = `
+    <td colspan="5">
+      <div class="exec-panel">
+        <div class="exec-input-row">
+          <input type="text" placeholder="Command to run in '${name}', e.g. apt list --installed | wc -l">
+          <button>Run</button>
+        </div>
+        <div class="exec-meta"></div>
+        <pre class="exec-output" style="display:none;"></pre>
+      </div>
+    </td>
+  `;
+
+  const input = tr.querySelector('input');
+  const runBtn = tr.querySelector('button');
+  const meta = tr.querySelector('.exec-meta');
+  const output = tr.querySelector('.exec-output');
+
+  const run = async () => {
+    const cmd = input.value.trim();
+    if (!cmd) return;
+    runBtn.disabled = true;
+    meta.textContent = 'Running...';
+    meta.className = 'exec-meta';
+    try {
+      const result = await api(`/api/containers/${encodeURIComponent(name)}/exec`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cmd }),
+      });
+      output.style.display = 'block';
+      output.textContent = (result.stdout || '') + (result.stderr || '');
+      meta.textContent = `exit code: ${result.exit_code}`;
+      meta.className = 'exec-meta' + (result.exit_code !== 0 ? ' exit-nonzero' : '');
+    } catch (e) {
+      output.style.display = 'block';
+      output.textContent = e.message;
+      meta.textContent = 'request failed';
+      meta.className = 'exec-meta exit-nonzero';
+    } finally {
+      runBtn.disabled = false;
+    }
+  };
+
+  runBtn.onclick = run;
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+
+  return tr;
+}
+
+function toggleExecPanel(name) {
+  const state = execState[name] || (execState[name] = { open: false });
+  state.open = !state.open;
+
+  const row = containerBody.querySelector(`tr[data-name="${CSS.escape(name)}"]`);
+  const existingPanel = containerBody.querySelector(`tr[data-exec-for="${CSS.escape(name)}"]`);
+
+  if (state.open) {
+    if (!existingPanel && row) {
+      row.after(buildExecRow(name));
+    }
+  } else if (existingPanel) {
+    existingPanel.remove();
+  }
+}
+
+function renderContainers(containers) {
+  containerEmpty.style.display = containers.length ? 'none' : 'block';
+
+  const seen = new Set();
+  for (const c of containers) {
+    seen.add(c.name);
+    const existing = containerBody.querySelector(`tr[data-name="${CSS.escape(c.name)}"]`);
+    if (existing) {
+      updateContainerRow(existing, c);
+    } else {
+      containerBody.appendChild(buildContainerRow(c));
+    }
+  }
+
+  // Drop rows for containers that no longer exist (and their exec panels/state).
+  for (const row of Array.from(containerBody.querySelectorAll('tr[data-name]'))) {
+    if (!seen.has(row.dataset.name)) {
+      const panel = containerBody.querySelector(`tr[data-exec-for="${CSS.escape(row.dataset.name)}"]`);
+      if (panel) panel.remove();
+      delete execState[row.dataset.name];
+      row.remove();
+    }
+  }
+}
+
+function renderImages(images) {
+  imageList.innerHTML = '';
+  for (const img of images) {
+    const chip = document.createElement('span');
+    chip.className = 'image-chip';
+    chip.textContent = img;
+    imageList.appendChild(chip);
+  }
+}
+
+async function loadContainers() {
+  try {
+    const containers = await api('/api/containers');
+    renderContainers(containers);
+  } catch (e) {
+    showToast('Failed to load containers: ' + e.message, true);
+  }
+}
+
+async function loadImages() {
+  try {
+    const images = await api('/api/images');
+    renderImages(images);
+  } catch (e) {
+    showToast('Failed to load images: ' + e.message, true);
+  }
+}
+
+async function containerAction(name, action) {
+  try {
+    await api(`/api/containers/${encodeURIComponent(name)}/${action}`, { method: 'POST' });
+    showToast(`${name}: ${action} ok`);
+    loadContainers();
+  } catch (e) {
+    showToast(`${action} failed: ` + e.message, true);
+  }
+}
+
+async function deleteContainer(name) {
+  if (!confirm(`Permanently delete '${name}'?`)) return;
+  try {
+    await api(`/api/containers/${encodeURIComponent(name)}`, { method: 'DELETE' });
+    showToast(`${name} deleted`);
+    loadContainers();
+  } catch (e) {
+    showToast('Delete failed: ' + e.message, true);
+  }
+}
+
+addImageBtn.onclick = async () => {
+  const image = newImageInput.value.trim();
+  if (!image) return;
+  try {
+    const result = await api('/api/images', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image }),
+    });
+    newImageInput.value = '';
+    showToast(result.added ? `Added ${image}` : `${image} already approved`);
+    loadImages();
+  } catch (e) {
+    showToast('Add image failed: ' + e.message, true);
+  }
+};
+
+newImageInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') addImageBtn.click();
+});
+
+loadContainers();
+loadImages();
+setInterval(loadContainers, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# labstop - standalone escape hatch. Deletes ALL containers and removes
+# labctl's own state, independent of the interactive menu. Run this
+# directly if you forgot to clean up before walking away. Does NOT
+# uninstall LXD itself.
+
+set -uo pipefail
+
+BIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(dirname "$BIN_DIR")"
+LIB_DIR="$SCRIPT_DIR/lib"
+export LABCTL_ENTRY="$BIN_DIR/labstop"
+
+source "$LIB_DIR/utils.sh"
+source "$LIB_DIR/config.sh"
+source "$LIB_DIR/install.sh"
+source "$LIB_DIR/images.sh"
+source "$LIB_DIR/network.sh"
+source "$LIB_DIR/profiles.sh"
+source "$LIB_DIR/resources.sh"
+source "$LIB_DIR/containers.sh"
+source "$LIB_DIR/snapshots.sh"
+source "$LIB_DIR/dashboard.sh"
+source "$LIB_DIR/reset.sh"
+
+full_reset

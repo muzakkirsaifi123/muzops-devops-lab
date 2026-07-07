@@ -1,0 +1,13 @@
+# Runtime state — not part of the distributed app
+custom_images.txt
+dashboard/.dashboard.pid
+dashboard/.dashboard.log
+dashboard/__pycache__/
+**/__pycache__/
+*.pyc
+
+# Packaging output
+dist/
+
+# Editor/OS cruft
+.DS_Store

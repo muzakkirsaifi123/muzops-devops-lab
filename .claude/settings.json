@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ps -p 1 -o comm=)",
+      "Bash(command -v snap)",
+      "Bash(snap version *)",
+      "Read(//etc/**)",
+      "Bash(command -v lxc)",
+      "Bash(getent group *)",
+      "Read(//var/snap/lxd/common/lxd/**)",
+      "Bash(lxc remote *)",
+      "Bash(lxc image *)",
+      "Bash(sudo usermod -aG lxd saifi)",
+      "Bash(bash -c ' *)",
+      "Bash(bash -n /home/saifi/sbs/self_learning/lxd_tool/lib/containers.sh)"
+    ]
+  }
+}

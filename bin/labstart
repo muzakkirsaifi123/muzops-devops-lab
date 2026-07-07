@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# labstart - MuzOps Systems Lab entry point. Starts the labctl menu.
+
+set -uo pipefail
+
+BIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(dirname "$BIN_DIR")"
+LIB_DIR="$SCRIPT_DIR/lib"
+export LABCTL_ENTRY="$BIN_DIR/labstart"
+
+source "$LIB_DIR/utils.sh"
+source "$LIB_DIR/config.sh"
+source "$LIB_DIR/install.sh"
+source "$LIB_DIR/images.sh"
+source "$LIB_DIR/network.sh"
+source "$LIB_DIR/profiles.sh"
+source "$LIB_DIR/resources.sh"
+source "$LIB_DIR/containers.sh"
+source "$LIB_DIR/snapshots.sh"
+source "$LIB_DIR/dashboard.sh"
+source "$LIB_DIR/reset.sh"
+source "$LIB_DIR/menu.sh"
+
+load_custom_images
+
+clear
+print_banner
+ensure_lxd
+echo
+pause
+clear
+
+main_menu

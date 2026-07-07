@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="muzopsGradient" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8177f0"/>
+      <stop offset="1" stop-color="#4f74e0"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="92" height="92" rx="24" fill="url(#muzopsGradient)"/>
+  <circle cx="50" cy="34" r="9" fill="#ffffff"/>
+  <path
+    d="M 28,74 L 28,58 C 28,52 32,48 37,48 C 40,48 43,50 45,54 L 50,64 L 55,54 C 57,50 60,48 63,48 C 68,48 72,52 72,58 L 72,74 Z"
+    fill="#ffffff"/>
+</svg>
