@@ -1,17 +1,31 @@
 #!/usr/bin/env bash
 # Start/stop the local web dashboard (dashboard/server.py).
 # Binds to 127.0.0.1 only — no auth, since nothing outside this machine can
-# reach it. Runs as a background process tracked via a PID file.
+# reach it. Runs as a background process tracked via a PID file, with a
+# port-based fallback in case that file ever goes stale (e.g. the process
+# was started outside the normal flow) — see dashboard_port_pid.
 
 DASHBOARD_PORT=8765
 DASHBOARD_PID_FILE="$SCRIPT_DIR/dashboard/.dashboard.pid"
 DASHBOARD_LOG_FILE="$SCRIPT_DIR/dashboard/.dashboard.log"
 
+# Best-effort: PID of whatever's actually bound to DASHBOARD_PORT, straight
+# from the kernel — independent of our own PID-file bookkeeping.
+dashboard_port_pid() {
+    command -v fuser >/dev/null 2>&1 || return 0
+    fuser "${DASHBOARD_PORT}/tcp" 2>/dev/null | tr -d ' '
+}
+
 dashboard_is_running() {
-    [ -f "$DASHBOARD_PID_FILE" ] || return 1
-    local pid
-    pid="$(cat "$DASHBOARD_PID_FILE" 2>/dev/null)"
-    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+    if [ -f "$DASHBOARD_PID_FILE" ]; then
+        local pid
+        pid="$(cat "$DASHBOARD_PID_FILE" 2>/dev/null)"
+        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+            return 0
+        fi
+    fi
+    # PID file missing or stale — fall back to checking the real port.
+    [ -n "$(dashboard_port_pid)" ]
 }
 
 start_dashboard() {
@@ -40,14 +54,32 @@ start_dashboard() {
 }
 
 stop_dashboard() {
-    if ! dashboard_is_running; then
-        warn "Dashboard is not running."
-        return 0
+    local stopped=0
+
+    if [ -f "$DASHBOARD_PID_FILE" ]; then
+        local pid
+        pid="$(cat "$DASHBOARD_PID_FILE" 2>/dev/null)"
+        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+            kill "$pid" 2>/dev/null
+            stopped=1
+        fi
     fi
 
-    local pid
-    pid="$(cat "$DASHBOARD_PID_FILE")"
-    kill "$pid" 2>/dev/null
+    # Also kill whatever's actually bound to the port, in case the PID file
+    # was stale/missing/wrong (e.g. the process was started outside the
+    # normal start_dashboard flow).
+    local port_pid
+    port_pid="$(dashboard_port_pid)"
+    if [ -n "$port_pid" ]; then
+        kill "$port_pid" 2>/dev/null
+        stopped=1
+    fi
+
     rm -f "$DASHBOARD_PID_FILE"
-    ok "Dashboard stopped."
+
+    if [ "$stopped" -eq 1 ]; then
+        ok "Dashboard stopped."
+    else
+        warn "Dashboard is not running."
+    fi
 }
